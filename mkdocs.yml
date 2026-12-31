@@ -28,6 +28,7 @@ nav:
       - Runtime: reference/runtime.md
       - Registry: reference/registry.md
       - NodeProtocol: reference/protocol.md
+      - Validation: reference/validation.md
       - Processors: reference/processors.md
       - Nodes:
           - form: reference/nodes/form.md

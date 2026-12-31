@@ -18,6 +18,13 @@ from workflow_core.registry import Registry
 from workflow_core.result import NodeError, Result
 from workflow_core.runtime import Runtime
 from workflow_core.store import ExecutionStore, InMemoryStore
+from workflow_core.validation import (
+    InvalidWorkflow,
+    NodeParams,
+    WorkflowIssue,
+    check_workflow,
+    ensure_valid,
+)
 from workflow_core.workflow import Node, Workflow
 
 __all__ = [
@@ -34,6 +41,12 @@ __all__ = [
     "Runtime",
     "ExecutionStore",
     "InMemoryStore",
+    # validation
+    "check_workflow",
+    "ensure_valid",
+    "InvalidWorkflow",
+    "NodeParams",
+    "WorkflowIssue",
     # processors
     "Processor",
     "pipe",
