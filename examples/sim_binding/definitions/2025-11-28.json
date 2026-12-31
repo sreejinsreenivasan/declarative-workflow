@@ -1,0 +1,117 @@
+{
+  "version": "2025-11-28",
+  "summary": "No SIM, no app. Web sessions end within 6 hours.",
+  "sources": [
+    "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2197146"
+  ],
+  "assumptions": [
+    "'sim_present' means the SIM of the registered number is active in the account's phone. How an app detects that is outside this model.",
+    "The directions say 'not later than 6 hours', so a session is ended on reaching 6."
+  ],
+  "workflow": {
+    "id": "sim_binding",
+    "start": "facts",
+    "nodes": {
+      "facts": {
+        "type": "form",
+        "params": {
+          "fields": {
+            "surface": {
+              "type": "str",
+              "enum": [
+                "phone",
+                "web"
+              ]
+            },
+            "sim_present": {
+              "type": "bool"
+            },
+            "web_session_hours": {
+              "type": "float",
+              "min": 0
+            }
+          }
+        },
+        "transitions": {
+          "success": "read_facts"
+        }
+      },
+      "read_facts": {
+        "type": "transform",
+        "params": {
+          "mapping": {
+            "surface": "validated.surface",
+            "sim_present": "validated.sim_present",
+            "web_session_hours": "validated.web_session_hours"
+          }
+        },
+        "transitions": {
+          "success": "is_web"
+        }
+      },
+      "is_web": {
+        "type": "decision",
+        "params": {
+          "key": "surface",
+          "operator": "eq",
+          "value": "web"
+        },
+        "transitions": {
+          "true": "web_session_expired",
+          "false": "sim_in_phone"
+        }
+      },
+      "web_session_expired": {
+        "type": "decision",
+        "params": {
+          "key": "web_session_hours",
+          "operator": "gte",
+          "value": 6
+        },
+        "transitions": {
+          "true": "logout_web",
+          "false": "allow"
+        }
+      },
+      "sim_in_phone": {
+        "type": "decision",
+        "params": {
+          "key": "sim_present",
+          "operator": "eq",
+          "value": true
+        },
+        "transitions": {
+          "true": "allow",
+          "false": "block"
+        }
+      },
+      "allow": {
+        "type": "action",
+        "params": {
+          "action": "allow"
+        },
+        "transitions": {
+          "success": null
+        }
+      },
+      "block": {
+        "type": "action",
+        "params": {
+          "action": "block"
+        },
+        "transitions": {
+          "success": null
+        }
+      },
+      "logout_web": {
+        "type": "action",
+        "params": {
+          "action": "logout_web"
+        },
+        "transitions": {
+          "success": null
+        }
+      }
+    }
+  }
+}

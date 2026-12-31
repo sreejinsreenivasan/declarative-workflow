@@ -1,0 +1,193 @@
+{
+  "version": "2026-12-12",
+  "summary": "From 1 January 2027 new accounts need the SIM. Existing accounts get prompts, then limits, then logout.",
+  "sources": [
+    "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2348812",
+    "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2348099",
+    "https://www.deccanchronicle.com/nation/business-tech/communication-apps-need-to-comply-with-sim-binding-rules-by-dec-31-1948052"
+  ],
+  "assumptions": [
+    "'sim_present' means the SIM of the registered number is active in the account's phone. How an app detects that is outside this model.",
+    "The release sets no number of failed checks for each phase. 3 and 10 are placeholders.",
+    "The release says web can continue once linked to a phone with the SIM. The risk-based logout from April is assumed to still apply.",
+    "A web check does not look at the phone's SIM, because the phone's own check handles it.",
+    "Business API numbers with no phone or SIM are not covered, because the release does not mention them."
+  ],
+  "workflow": {
+    "id": "sim_binding",
+    "start": "facts",
+    "nodes": {
+      "facts": {
+        "type": "form",
+        "params": {
+          "fields": {
+            "surface": {
+              "type": "str",
+              "enum": [
+                "phone",
+                "web"
+              ]
+            },
+            "sim_present": {
+              "type": "bool"
+            },
+            "web_risk_flagged": {
+              "type": "bool"
+            },
+            "creating_account": {
+              "type": "bool"
+            },
+            "failed_checks": {
+              "type": "int",
+              "min": 0
+            }
+          }
+        },
+        "transitions": {
+          "success": "read_facts"
+        }
+      },
+      "read_facts": {
+        "type": "transform",
+        "params": {
+          "mapping": {
+            "surface": "validated.surface",
+            "sim_present": "validated.sim_present",
+            "web_risk_flagged": "validated.web_risk_flagged",
+            "creating_account": "validated.creating_account",
+            "failed_checks": "validated.failed_checks"
+          }
+        },
+        "transitions": {
+          "success": "is_web"
+        }
+      },
+      "is_web": {
+        "type": "decision",
+        "params": {
+          "key": "surface",
+          "operator": "eq",
+          "value": "web"
+        },
+        "transitions": {
+          "true": "web_risky",
+          "false": "sim_in_phone"
+        }
+      },
+      "web_risky": {
+        "type": "decision",
+        "params": {
+          "key": "web_risk_flagged",
+          "operator": "eq",
+          "value": true
+        },
+        "transitions": {
+          "true": "logout_web",
+          "false": "allow"
+        }
+      },
+      "sim_in_phone": {
+        "type": "decision",
+        "params": {
+          "key": "sim_present",
+          "operator": "eq",
+          "value": true
+        },
+        "transitions": {
+          "true": "allow",
+          "false": "is_new_account"
+        }
+      },
+      "is_new_account": {
+        "type": "decision",
+        "params": {
+          "key": "creating_account",
+          "operator": "eq",
+          "value": true
+        },
+        "transitions": {
+          "true": "refuse_signup",
+          "false": "in_prompt_phase"
+        }
+      },
+      "in_prompt_phase": {
+        "type": "decision",
+        "params": {
+          "key": "failed_checks",
+          "operator": "lte",
+          "value": 3
+        },
+        "transitions": {
+          "true": "prompt",
+          "false": "in_restrict_phase"
+        }
+      },
+      "in_restrict_phase": {
+        "type": "decision",
+        "params": {
+          "key": "failed_checks",
+          "operator": "lte",
+          "value": 10
+        },
+        "transitions": {
+          "true": "restrict",
+          "false": "logout"
+        }
+      },
+      "allow": {
+        "type": "action",
+        "params": {
+          "action": "allow"
+        },
+        "transitions": {
+          "success": null
+        }
+      },
+      "refuse_signup": {
+        "type": "action",
+        "params": {
+          "action": "refuse_signup"
+        },
+        "transitions": {
+          "success": null
+        }
+      },
+      "prompt": {
+        "type": "action",
+        "params": {
+          "action": "prompt"
+        },
+        "transitions": {
+          "success": null
+        }
+      },
+      "restrict": {
+        "type": "action",
+        "params": {
+          "action": "restrict"
+        },
+        "transitions": {
+          "success": null
+        }
+      },
+      "logout": {
+        "type": "action",
+        "params": {
+          "action": "logout"
+        },
+        "transitions": {
+          "success": null
+        }
+      },
+      "logout_web": {
+        "type": "action",
+        "params": {
+          "action": "logout_web"
+        },
+        "transitions": {
+          "success": null
+        }
+      }
+    }
+  }
+}

@@ -40,3 +40,4 @@ nav:
   - Examples:
       - User Registration: examples/user-registration.md
       - KYC Verification: examples/kyc-verification.md
+      - SIM Binding: examples/sim-binding.md
