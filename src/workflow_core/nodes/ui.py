@@ -5,11 +5,14 @@ from typing import Any
 import jinja2
 
 from workflow_core.context import Context
+from workflow_core.nodes.params import UIParams
 from workflow_core.processors import render_template, validate_fields
 from workflow_core.result import NodeError, Result
 
 
 class UINode:
+    params_model = UIParams
+
     def __init__(self, env: jinja2.Environment) -> None:
         self._env = env
 

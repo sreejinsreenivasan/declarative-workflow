@@ -1,20 +1,16 @@
 from __future__ import annotations
 
-from enum import Enum
 from typing import Any
 
 from workflow_core.context import Context
+from workflow_core.nodes.params import OperationType, PersistParams
 from workflow_core.processors import Repository, delete_record, read_record, write_record
 from workflow_core.result import NodeError, Result
 
 
-class OperationType(str, Enum):
-    WRITE = "write"
-    READ = "read"
-    DELETE = "delete"
-
-
 class PersistNode:
+    params_model = PersistParams
+
     def __init__(self, repository: Repository) -> None:
         self._repo = repository
 
