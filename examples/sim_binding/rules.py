@@ -15,10 +15,21 @@ from typing import Any
 
 from pydantic import BaseModel, ConfigDict, model_validator
 
-from workflow_core import Context, ExecutionStatus, NodeError, Registry, Result, Runtime, Workflow
+from workflow_core import (
+    Context,
+    Event,
+    EventType,
+    ExecutionStatus,
+    NodeError,
+    Registry,
+    Result,
+    Runtime,
+    Workflow,
+)
 from workflow_core.nodes import DecisionNode, FormNode, TransformNode
 
 DEFINITIONS = Path(__file__).parent / "definitions"
+_SYMBOLS = {"eq": "=", "neq": "≠", "lt": "<", "lte": "≤", "gt": ">", "gte": "≥"}
 
 
 class Action(str, Enum):
@@ -42,6 +53,20 @@ class ActionNode:
 
     async def run(self, context: Context, params: dict[str, Any]) -> Result | NodeError:
         return Result(output={"action": params["action"]})
+
+
+class Step(BaseModel):
+    model_config = ConfigDict(frozen=True)
+
+    question: str
+    answer: bool
+
+
+class Decision(BaseModel):
+    model_config = ConfigDict(frozen=True)
+
+    action: Action
+    steps: list[Step]
 
 
 class RuleSet(BaseModel):
@@ -74,8 +99,8 @@ class RuleSet(BaseModel):
         return self
 
 
-def load_rules(version: str) -> RuleSet:
-    path = DEFINITIONS / f"{version}.json"
+def load_rules(version: str, directory: Path = DEFINITIONS) -> RuleSet:
+    path = directory / f"{version}.json"
     return RuleSet.model_validate_json(path.read_text(encoding="utf-8"))
 
 
@@ -88,10 +113,31 @@ def build_registry() -> Registry:
     return registry
 
 
-async def decide(rules: RuleSet, facts: dict[str, Any]) -> Action:  # Any: facts vary by version
-    context = await Runtime(rules.workflow, build_registry()).execute("check", {"input": facts})
+async def explain(rules: RuleSet, facts: dict[str, Any]) -> Decision:  # Any: facts vary by version
+    """Return the action for an account, and the decisions that led to it."""
+    steps: list[Step] = []
+
+    def record(event: Event) -> None:
+        node = rules.workflow.nodes.get(event.node_id or "")
+        if event.type == EventType.TRANSITION_SELECTED and node and node.type == "decision":
+            answer = event.data["transition"] == "true"
+            steps.append(Step(question=_question(node.params), answer=answer))
+
+    runtime = Runtime(rules.workflow, build_registry())
+    context = await runtime.execute("check", {"input": facts}, on_event=record)
     if context.status == ExecutionStatus.FAILED and context.error:
         if context.error.code == "VALIDATION_ERROR":
             raise InvalidFacts(context.error.details)
         raise RuntimeError(context.error.message)
-    return Action(context.data["action"])
+    return Decision(action=Action(context.data["action"]), steps=steps)
+
+
+async def decide(rules: RuleSet, facts: dict[str, Any]) -> Action:  # Any: facts vary by version
+    return (await explain(rules, facts)).action
+
+
+def _question(params: dict[str, Any]) -> str:  # Any: a decision node's settings
+    value = params["value"]
+    shown = ("yes" if value else "no") if isinstance(value, bool) else value
+    operator = _SYMBOLS.get(params["operator"], params["operator"])
+    return f"{params['key'].replace('_', ' ')} {operator} {shown}"

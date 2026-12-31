@@ -1,0 +1,133 @@
+{%- set entered = data.get("input", {}) -%}
+{%- set answers = [] if errors else data.get("answers", []) -%}
+{%- set outcomes = {
+  "allow": "Works normally",
+  "block": "App is blocked",
+  "refuse_signup": "Sign-up is refused",
+  "prompt": "User gets a prompt",
+  "restrict": "Features are limited",
+  "logout": "Account is logged out",
+  "logout_web": "Web session is logged out",
+} -%}
+{%- set labels = {
+  "2025-11-28": "November 2025",
+  "2026-04-02": "April 2026",
+  "2026-12-12": "December 2026",
+} -%}
+{%- macro choice(name, legend, options, default, cls="") %}
+<fieldset class="{{ cls }}">
+  <legend>{{ legend }}</legend>
+  <div class="options">
+    {%- for value, text in options %}
+    <label><input type="radio" name="{{ name }}" value="{{ value }}"
+      {%- if entered.get(name, default) == value %} checked{% endif %}><span>{{ text }}</span></label>
+    {%- endfor %}
+  </div>
+  {%- if errors.get(name) %}<p class="error">This {{ errors[name] }}.</p>{% endif %}
+</fieldset>
+{%- endmacro %}
+{%- macro number(name, legend, default, cls="") %}
+<div class="field {{ "" if errors.get(name) else cls }}">
+  <label for="{{ name }}">{{ legend }}</label>
+  <input id="{{ name }}" name="{{ name }}" type="number" inputmode="numeric" min="0" step="1"
+    value="{{ entered.get(name, default) }}">
+  {%- if errors.get(name) %}<p class="error">Enter a whole number, 0 or more.</p>{% endif %}
+</div>
+{%- endmacro -%}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SIM-binding rule check</title>
+<style>
+  :root { --ink:#17212b; --soft:#566370; --line:#cfd7dd; --page:#f3f6f7; --panel:#fff;
+          --accent:#0b5c6b; --good:#1c6b3c; --warn:#8a5300; --stop:#a32020; }
+  @media (prefers-color-scheme: dark) {
+    :root { --ink:#e7edf0; --soft:#a0adb6; --line:#37444d; --page:#12191e; --panel:#1b242a;
+            --accent:#6cc5d4; --good:#79cf9a; --warn:#eab565; --stop:#f29a93; } }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--page); color:var(--ink); font:16px/1.5 system-ui,sans-serif; }
+  main { max-width:64rem; margin:0 auto; padding:2rem 1rem 3rem; }
+  h1 { font-size:1.6rem; line-height:1.25; margin:0 0 .5rem; }
+  h2 { font-size:1.15rem; margin:2.25rem 0 .75rem; }
+  .intro { color:var(--soft); max-width:42rem; margin:0 0 1.75rem; }
+  form { background:var(--panel); border:1px solid var(--line); border-radius:8px; padding:1.25rem;
+         display:grid; gap:1.25rem; }
+  fieldset { border:0; margin:0; padding:0; min-width:0; }
+  legend, .field label { padding:0; margin-bottom:.4rem; font-weight:600; display:block; }
+  .options { display:flex; flex-wrap:wrap; gap:.5rem; }
+  .options label { position:relative; cursor:pointer; }
+  .options input { position:absolute; inset:0; opacity:0; margin:0; width:100%; height:100%; cursor:pointer; }
+  .options span { display:block; min-width:4.5rem; min-height:44px; padding:.55rem 1rem; text-align:center;
+                  border:1px solid var(--line); border-radius:6px; }
+  .options input:checked + span { border-color:var(--accent); box-shadow:inset 0 0 0 1px var(--accent);
+                                  color:var(--accent); font-weight:600; }
+  input:focus-visible, .options input:focus-visible + span, button:focus-visible, summary:focus-visible {
+    outline:3px solid var(--accent); outline-offset:2px; }
+  .field input { width:7rem; min-height:44px; padding:.5rem .75rem; font:inherit; color:inherit;
+                 background:var(--page); border:1px solid var(--line); border-radius:6px; }
+  button { justify-self:start; min-height:44px; padding:.6rem 1.25rem; font:inherit; font-weight:600;
+           color:var(--panel); background:var(--accent); border:0; border-radius:6px; cursor:pointer; }
+  .error { color:var(--stop); margin:.4rem 0 0; }
+  /* Ask only what matters for the choices made so far. */
+  form:has([name=surface][value=phone]:checked) .web,
+  form:has([name=surface][value=web]:checked) .phone,
+  form:has([name=sim_present][value=true]:checked) .no-sim,
+  form:has([name=creating_account][value=true]:checked) .existing { display:none; }
+  .answers { display:grid; gap:1rem; grid-template-columns:repeat(auto-fit,minmax(17rem,1fr)); }
+  article { background:var(--panel); border:1px solid var(--line); border-radius:8px; padding:1.25rem; }
+  article h3 { margin:0; font-size:1rem; color:var(--soft); }
+  .outcome { font-size:1.3rem; line-height:1.3; font-weight:700; margin:.25rem 0 .5rem; }
+  .allow { color:var(--good); } .prompt, .restrict { color:var(--warn); }
+  .block, .refuse_signup, .logout, .logout_web { color:var(--stop); }
+  article p { margin:0 0 .9rem; }
+  dl { margin:0 0 .9rem; border-top:1px solid var(--line); }
+  dl div { display:flex; justify-content:space-between; gap:1rem; padding:.4rem 0; border-bottom:1px solid var(--line); }
+  dt { overflow-wrap:anywhere; } dd { margin:0; font-weight:600; }
+  summary { cursor:pointer; color:var(--accent); min-height:32px; }
+  details ul { margin:.25rem 0 0; padding-left:1.1rem; color:var(--soft); font-size:.92rem; }
+  footer { margin-top:2rem; color:var(--soft); font-size:.92rem; max-width:42rem; }
+</style>
+</head>
+<body>
+<main>
+  <h1>What does the SIM-binding rule do to this account?</h1>
+  <p class="intro">Describe an account on a messaging app in India and compare three versions of the rule.</p>
+
+  <form novalidate method="post" action="/{{ execution_id }}#answers">
+    {{ choice("surface", "Where is the account being used?", [("phone", "Phone"), ("web", "Web")], "phone") }}
+    {{ choice("sim_present", "Is the registered SIM in the phone?", [("true", "Yes"), ("false", "No")], "false", "phone") }}
+    {{ choice("creating_account", "Is this a new sign-up?", [("true", "Yes"), ("false", "No")], "false", "phone no-sim") }}
+    {{ number("failed_checks", "How many SIM checks have failed?", 1, "phone no-sim existing") }}
+    {{ number("web_session_hours", "How many hours since web was linked?", 8, "web") }}
+    {{ choice("web_risk_flagged", "Does the web session look risky?", [("true", "Yes"), ("false", "No")], "false", "web") }}
+    <button>Check this account</button>
+  </form>
+
+  {%- if answers %}
+  <h2 id="answers">Result under each version</h2>
+  <div class="answers">
+    {%- for answer in answers %}
+    <article data-action="{{ answer.action }}">
+      <h3>{{ labels.get(answer.version, answer.version) }}</h3>
+      <div class="outcome {{ answer.action }}">{{ outcomes[answer.action] }}</div>
+      <p>{{ answer.summary }}</p>
+      <dl>
+        {%- for step in answer.steps %}
+        <div><dt>{{ step.question }}</dt><dd>{{ "yes" if step.answer else "no" }}</dd></div>
+        {%- endfor %}
+      </dl>
+      <details>
+        <summary>Assumptions</summary>
+        <ul>{% for item in answer.assumptions %}<li>{{ item }}</li>{% endfor %}</ul>
+      </details>
+    </article>
+    {%- endfor %}
+  </div>
+  {%- endif %}
+
+  <footer>An illustration, not legal advice. The government sets no number of failed checks for each phase, so those limits are placeholders.</footer>
+</main>
+</body>
+</html>

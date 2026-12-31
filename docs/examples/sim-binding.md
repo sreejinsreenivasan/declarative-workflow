@@ -21,6 +21,19 @@ The number of failed checks in each phase is a placeholder. The government relea
 
 ---
 
+## The web page
+
+```bash
+poetry install --extras fastapi
+poetry run uvicorn --app-dir examples sim_binding.app:app
+```
+
+Open <http://localhost:8000>, describe an account, and the page shows what each version does and which decisions led there. The page is itself a workflow, built from the `ui` node and `ui_router`.
+
+It reads the definitions on every check. Change `value` under `in_prompt_phase` in `2026-12-12.json`, submit again, and the answer changes without a restart.
+
+---
+
 ## What changes in config alone
 
 Dropping the six-hour web logout is one changed route in the November 2025 definition:
@@ -49,6 +62,8 @@ Limits, order of steps and which action follows which case all change the same w
 |------|------|
 | `examples/sim_binding/definitions/*.json` | One published version of the rule per file |
 | `examples/sim_binding/rules.py` | Loads a version, checks it, and returns the action for an account |
+| `examples/sim_binding/app.py`, `templates/page.html` | The web page |
+| `tests/examples/test_sim_binding_ui.py` | The page, from form to result |
 | `tests/examples/test_sim_binding.py` | Expected action for each case in each version |
 
 `rules.py` adds one custom node, `action`, because no built-in node can output a fixed value.
