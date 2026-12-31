@@ -39,6 +39,7 @@ build-backend = "poetry.core.masonry.api"
 [tool.pytest.ini_options]
 asyncio_mode = "auto"
 testpaths = ["tests"]
+pythonpath = ["examples"]
 
 [tool.ruff]
 src = ["src"]

@@ -1,0 +1,118 @@
+{
+  "version": "2026-04-02",
+  "summary": "Web sessions end on risk, with no fixed period.",
+  "sources": [
+    "https://www.deccanchronicle.com/nation/business-tech/communication-apps-need-to-comply-with-sim-binding-rules-by-dec-31-1948052"
+  ],
+  "assumptions": [
+    "'sim_present' means the SIM of the registered number is active in the account's phone. How an app detects that is outside this model.",
+    "The minister's reply is taken from press coverage, not the official record.",
+    "The phone rule is assumed unchanged; the reply extended its deadline to 31 December 2026.",
+    "The reply does not define risk, so the app decides it and passes 'web_risk_flagged'."
+  ],
+  "workflow": {
+    "id": "sim_binding",
+    "start": "facts",
+    "nodes": {
+      "facts": {
+        "type": "form",
+        "params": {
+          "fields": {
+            "surface": {
+              "type": "str",
+              "enum": [
+                "phone",
+                "web"
+              ]
+            },
+            "sim_present": {
+              "type": "bool"
+            },
+            "web_risk_flagged": {
+              "type": "bool"
+            }
+          }
+        },
+        "transitions": {
+          "success": "read_facts"
+        }
+      },
+      "read_facts": {
+        "type": "transform",
+        "params": {
+          "mapping": {
+            "surface": "validated.surface",
+            "sim_present": "validated.sim_present",
+            "web_risk_flagged": "validated.web_risk_flagged"
+          }
+        },
+        "transitions": {
+          "success": "is_web"
+        }
+      },
+      "is_web": {
+        "type": "decision",
+        "params": {
+          "key": "surface",
+          "operator": "eq",
+          "value": "web"
+        },
+        "transitions": {
+          "true": "web_risky",
+          "false": "sim_in_phone"
+        }
+      },
+      "web_risky": {
+        "type": "decision",
+        "params": {
+          "key": "web_risk_flagged",
+          "operator": "eq",
+          "value": true
+        },
+        "transitions": {
+          "true": "logout_web",
+          "false": "allow"
+        }
+      },
+      "sim_in_phone": {
+        "type": "decision",
+        "params": {
+          "key": "sim_present",
+          "operator": "eq",
+          "value": true
+        },
+        "transitions": {
+          "true": "allow",
+          "false": "block"
+        }
+      },
+      "allow": {
+        "type": "action",
+        "params": {
+          "action": "allow"
+        },
+        "transitions": {
+          "success": null
+        }
+      },
+      "block": {
+        "type": "action",
+        "params": {
+          "action": "block"
+        },
+        "transitions": {
+          "success": null
+        }
+      },
+      "logout_web": {
+        "type": "action",
+        "params": {
+          "action": "logout_web"
+        },
+        "transitions": {
+          "success": null
+        }
+      }
+    }
+  }
+}
